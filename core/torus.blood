@@ -1,0 +1,60 @@
+/// The morph: flat sheet (fold 0) -> cylinder (0.5) -> closed torus (1).
+/// (u, v) in [0, 1]: u goes the long way round, v round the tube. The torus axis is +y.
+namespace vortex
+
+pub const MAJOR: f32 = 1.0
+pub const MINOR: f32 = 0.45
+pub const TAU: f32 = 6.2831853
+pub const PI: f32 = 3.14159265
+
+@derive(Copy)
+pub struct V3 { x: f32, y: f32, z: f32 }
+
+pub fn V3.add(a: V3, b: V3) -> V3 { V3 { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z } }
+pub fn V3.sub(a: V3, b: V3) -> V3 { V3 { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z } }
+pub fn V3.scale(a: V3, s: f32) -> V3 { V3 { x: a.x * s, y: a.y * s, z: a.z * s } }
+pub fn V3.dot(a: V3, b: V3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+pub fn V3.cross(a: V3, b: V3) -> V3 {
+    V3 { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x }
+}
+pub fn V3.len(a: V3) -> f32 { std.f32.sqrt(a.dot(a)) }
+pub fn V3.norm(a: V3) -> V3 {
+    let l = a.len()
+    if l < 0.000001 { V3 { x: 0.0, y: 0.0, z: 1.0 } } else { a.scale(1.0 / l) }
+}
+
+/// A point `lift` above the surface.
+pub fn surface(u: f32, v: f32, fold: f32, lift: f32) -> V3 {
+    let roll = std.f32.min(1.0, std.f32.max(0.0, fold * 2.0))
+    let bend = std.f32.min(1.0, std.f32.max(0.0, fold * 2.0 - 1.0))
+    let phi = (v - 0.5) * TAU
+    let psi = (u - 0.5) * TAU
+    // Roll the sheet across its height into a tube.
+    let y: f32 = phi * MINOR
+    let z: f32 = 0.0
+    let ny: f32 = 0.0
+    let nz: f32 = 1.0
+    if roll > 0.0001 {
+        let r = MINOR / roll
+        let angle = phi * roll
+        y = std.f32.sin(angle) * r
+        z = (std.f32.cos(angle) - 1.0) * r + MINOR * roll
+        ny = std.f32.sin(angle)
+        nz = std.f32.cos(angle)
+    }
+    y += ny * lift
+    z += nz * lift
+    // Then bend the tube's length into a ring.
+    let x: f32 = psi * MAJOR
+    if bend > 0.0001 {
+        let big = MAJOR / bend
+        let angle = psi * bend
+        x = std.f32.sin(angle) * (big + z)
+        z = std.f32.cos(angle) * (big + z) - big + MAJOR * bend
+    }
+    V3 { x: x, y: y, z: z }
+}
+
+pub fn normal(u: f32, v: f32, fold: f32) -> V3 {
+    surface(u, v, fold, 0.01).sub(surface(u, v, fold, 0.0)).norm()
+}

@@ -1,0 +1,39 @@
+/// Energy packets riding the coils, and the 3-6-9 polarity swing.
+namespace vortex
+
+@derive(Copy)
+pub struct Pulse {
+    coil: u64
+    at: f32
+    speed: f32
+    cell: u64
+}
+
+pub struct Field {
+    pulses: Vec<Pulse>
+    clock: f32
+}
+
+pub fn Field.new(coils: u64, each: u32) -> Field {
+    let pulses: Vec<Pulse> = []
+    for c in 0u64..coils {
+        for i in 0u32..each {
+            let at = i.to_f32() / each.to_f32() + c.to_u32().to_f32() * 0.071
+            pulses.push(Pulse { coil: c, at: at - std.f32.floor(at), speed: 0.07, cell: 0 })
+        }
+    }
+    Field { pulses: move pulses, clock: 0.0 }
+}
+
+pub fn Field.advance(mut f: Field, dt: f32) {
+    f.clock += dt
+    for p in mut f.pulses {
+        let at = p.at + p.speed * dt
+        p.at = at - std.f32.floor(at)
+    }
+}
+
+/// Where the polarity is on its 3 -> 9 -> 6 -> 9 -> 3 swing: -1 is 3, 0 is 9, +1 is 6.
+pub fn polarity(clock: f32) -> f32 {
+    0.0 - std.f32.cos(clock * 1.6)
+}

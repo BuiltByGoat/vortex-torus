@@ -1,0 +1,142 @@
+namespace vortex
+
+priv fn same(a: Vec<u32>, b: Vec<u32>) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0u64..a.len() {
+        if a[i] != b[i] { return false }
+    }
+    true
+}
+
+priv fn close(a: V3, b: V3) -> bool { a.sub(b).len() < 0.001 }
+
+test "digital roots of the doubling sequence" {
+    let n: u64 = 1
+    let want: Vec<u32> = [1, 2, 4, 8, 7, 5, 1, 2, 4, 8, 7, 5]
+    for w in want {
+        assert digital_root(n) == w
+        assert reduce(n, 9) == w
+        n *= 2
+    }
+    assert digital_root(64) == 1
+    assert digital_root(999999) == 9
+}
+
+test "mod 9 doubling circuit is 1 2 4 8 7 5" {
+    let o = multiplier_orbits(9, 2)
+    assert same(o[0].cycle.clone(), [1, 2, 4, 8, 7, 5])
+}
+
+test "3 6 9 is disjoint from the doubling circuit" {
+    let o = multiplier_orbits(9, 2)
+    assert o.len() == 3
+    assert same(o[1].cycle.clone(), [3, 6])
+    assert same(o[2].cycle.clone(), [9])
+    for v in o[0].cycle { assert v % 3 != 0 }
+}
+
+test "non-invertible rules report tails without losing residues" {
+    for m in 5u32..=36 {
+        for k in [2u32, 3, 5, 7] {
+            let total: u64 = 0
+            let seen: Vec<bool> = Vec.filled(m.to_u64() + 1, false)
+            for o in multiplier_orbits(m, k) {
+                for i in 0u64..o.cycle.len() {
+                    assert step(o.cycle[i], k, m) == o.cycle[(i + 1) % o.cycle.len()]
+                }
+                for v in o.cycle { seen[v.to_u64()] = true }
+                for v in o.tail { seen[v.to_u64()] = true }
+                total += o.cycle.len() + o.tail.len()
+            }
+            assert total == m.to_u64()
+            for x in 1u32..=m { assert seen[x.to_u64()] }
+        }
+    }
+}
+
+test "fibonacci mod 9 has Pisano period 24 and covers all 81 pairs" {
+    let o = fibonacci_orbits(9)
+    assert o[0].cycle.len() == 24
+    assert o[0].cycle[0] == 1 && o[0].cycle[1] == 1 && o[0].cycle[2] == 2 && o[0].cycle[3] == 3
+    let total: u64 = 0
+    for orbit in o { total += orbit.cycle.len() }
+    assert total == 81
+    assert o.len() == 5
+}
+
+test "fold 0 is a flat sheet" {
+    for u in [0.0f32, 0.3, 1.0] {
+        for v in [0.0f32, 0.7, 1.0] {
+            let p = surface(u, v, 0.0, 0.0)
+            assert p.z.abs() < 0.0001
+            assert (p.x - (u - 0.5) * TAU * MAJOR).abs() < 0.001
+            assert (p.y - (v - 0.5) * TAU * MINOR).abs() < 0.001
+        }
+    }
+}
+
+test "fold half is a cylinder" {
+    for v in [0.0f32, 0.2, 0.6] {
+        let p = surface(0.8, v, 0.5, 0.0)
+        assert (p.y * p.y + (p.z - 0.0) * (p.z - 0.0) - MINOR * MINOR).abs() < 0.001
+    }
+}
+
+test "fold 1 closes both seams into a torus" {
+    for t in [0.0f32, 0.25, 0.6, 0.9] {
+        assert close(surface(0.0, t, 1.0, 0.0), surface(1.0, t, 1.0, 0.0))
+        assert close(surface(t, 0.0, 1.0, 0.0), surface(t, 1.0, 1.0, 0.0))
+        let p = surface(t, 0.3, 1.0, 0.0)
+        let ring = std.f32.sqrt(p.x * p.x + p.z * p.z) - MAJOR
+        assert (ring * ring + p.y * p.y - MINOR * MINOR).abs() < 0.001
+    }
+}
+
+test "the morph is continuous in fold" {
+    for i in 0u32..100 {
+        let f = i.to_f32() / 100.0
+        assert surface(0.9, 0.8, f, 0.0).sub(surface(0.9, 0.8, f + 0.01, 0.0)).len() < 0.3
+    }
+}
+
+test "the digit skin doubles along a doubling strip and wraps cleanly" {
+    for a in 0u32..CELLS_A {
+        assert cell(a + 1, 0) == reduce(cell(a, 0).to_u64() * 2, 9)
+        assert cell(a + 1, 2) == reduce(cell(a, 2).to_u64() * 5, 9)
+        assert cell(a, 1) % 3 == 0 && cell(a, 3) % 3 == 0
+        for b in 0u32..CELLS_B {
+            assert cell(a, b) == cell(a + CELLS_A, b + CELLS_B)
+        }
+    }
+}
+
+test "strip coils pass through consecutive cells" {
+    let last = strip_a(0.001, 4)
+    for i in 1u32..48 {
+        let next = strip_a(0.001 + i.to_f32() / 48.0, 4)
+        assert next == (last + 1) % 24
+        last = next
+    }
+}
+
+test "orbit coils close on the torus" {
+    for rule in [FIB, 2, 3, 5, 7] {
+        for c in orbit_coils(9, rule) {
+            let a = c.points[0]
+            let b = c.points[c.points.len() - 1]
+            let du = b.x - a.x
+            let dv = b.y - a.y
+            assert (du - std.f32.floor(du + 0.5)).abs() < 0.001
+            assert (dv - std.f32.floor(dv + 0.5)).abs() < 0.001
+        }
+    }
+}
+
+test "pulses stay on their coil and polarity swings around 9" {
+    let f = Field.new(3, 4)
+    for i in 0u32..600 { f.advance(1.0 / 30.0) }
+    for p in f.pulses { assert p.at >= 0.0 && p.at < 1.0 }
+    assert polarity(0.0) < -0.99
+    assert polarity(PI / 1.6) > 0.99
+    assert polarity(PI / 3.2).abs() < 0.001
+}

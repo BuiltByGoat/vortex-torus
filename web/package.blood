@@ -1,0 +1,9 @@
+/// `vortex.web`: the WebAssembly surface.
+Package {
+    name: "vortex.web"
+    deps: [Dep { name: "vortex" }]
+    ffi: Ffi {
+        symbols: ["vx_*", "host_*"]
+        common: Link { ld_flags: ["--allow-undefined"] }
+    }
+}

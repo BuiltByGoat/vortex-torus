@@ -1,0 +1,7 @@
+/// What the page provides. `web/host.js` implements each in a line or two.
+namespace vortex.web
+
+pub extern service Page {
+    fn floats(slot: u32, xs: [f32]) = "host_floats";
+    fn indices(slot: u32, xs: [u32]) = "host_indices";
+}

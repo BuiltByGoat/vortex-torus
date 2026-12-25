@@ -1,0 +1,137 @@
+/// What the page may call. One `Stage` lives behind the handle `vx_open` returns.
+namespace vortex.web
+
+struct Stage {
+    coils: Vec<vortex.Coil>
+    field: vortex.Field
+}
+
+const SURFACE: u32 = 0
+const TUBES: u32 = 1
+const POINTS: u32 = 2
+const ORBITS: u32 = 3
+const TABLE: u32 = 4
+const DIGITS: u32 = 5
+
+@export("vx_open")
+pub fn open() -> u64 needs { Page } {
+    let idx: Vec<u32> = []
+    vortex.grid_indices(vortex.SURF_U, vortex.SURF_V, 0, mut idx)
+    Page.indices(SURFACE, idx)
+    Page.floats(TABLE, vortex.table())
+    let s = Stage { coils: vortex.skin_coils(), field: vortex.Field.new(6, 4) }
+    std.hot.box_new<Stage>(move s)
+}
+
+/// Choose the windings: `skin` for the digit skin, else one per orbit of (m, rule).
+@export("vx_coils")
+pub fn coils(h: u64, skin: u32, m: u32, rule: u32) needs { Page } {
+    let .Some(s) = std.hot.try_box_take<Stage>(h) else { return }
+    s.coils = if skin != 0 { vortex.skin_coils() } else { vortex.orbit_coils(m, rule) }
+    let each: u32 = if s.coils.len() > 6 { 2 } else { 4 }
+    s.field = vortex.Field.new(s.coils.len(), each)
+    Page.floats(ORBITS, vortex.encode(m, rule))
+    std.hot.box_put<Stage>(h, move s)
+}
+
+@export("vx_mesh")
+pub fn mesh(h: u64, fold: f32, axis: u32) needs { Page } {
+    let skin_axis = axis != 0
+    let .Some(s) = std.hot.try_box_take<Stage>(h) else { return }
+    Page.floats(SURFACE, vortex.surface_vertices(fold))
+    let verts: Vec<f32> = []
+    let idx: Vec<u32> = []
+    for c in s.coils {
+        for run in vortex.coil_path(c, fold, 0.022) {
+            let radius: f32 = if c.digits.len() == 0 { 0.012 } else { 0.017 }
+            vortex.tube(run, radius, c.colour, mut verts, mut idx)
+        }
+    }
+    // The 3-6-9 polar axis runs through the middle once the ring closes.
+    let bend = fold * 2.0 - 1.0
+    if skin_axis && bend > 0.05 {
+        let spine: Vec<vortex.V3> = []
+        for i in 0u32..=24 {
+            let y = (i.to_f32() / 12.0 - 1.0) * 1.55 * bend
+            spine.push(vortex.V3 { x: 0.0, y: y, z: 0.0 - vortex.MAJOR * (1.0 - bend) })
+        }
+        vortex.tube(spine, 0.014, vortex.GOLD, mut verts, mut idx)
+    }
+    Page.floats(TUBES, verts)
+    Page.indices(TUBES, idx)
+    std.hot.box_put<Stage>(h, move s)
+}
+
+/// Advance the pulses and send them as points: position, colour, size.
+/// Digits under the lead pulse of each coil are sent for the synth.
+@export("vx_step")
+pub fn frame(h: u64, dt: f32, fold: f32) needs { Page } {
+    let .Some(s) = std.hot.try_box_take<Stage>(h) else { return }
+    s.field.advance(dt)
+    let out: Vec<f32> = []
+    let heard: Vec<f32> = []
+    for p in mut s.field.pulses {
+        let c = s.coils[p.coil].points.len()
+        if c < 2 { continue }
+        for trail in 0u32..10 {
+            let at = p.at - trail.to_f32() * 0.0045
+            let f = (at - std.f32.floor(at)) * (c - 1).to_u32().to_f32()
+            let i = std.num.min(f.to_u64(), c - 2)
+            let k = f - i.to_u32().to_f32()
+            let a = s.coils[p.coil].points[i]
+            let b = s.coils[p.coil].points[i + 1]
+            let q = a.add(b.sub(a).scale(k))
+            let at3 = vortex.surface(q.x - std.f32.floor(q.x), q.y - std.f32.floor(q.y), fold, 0.04)
+            let colour = s.coils[p.coil].colour
+            let fade = 1.0 - trail.to_f32() / 10.0
+            out.push(at3.x)
+            out.push(at3.y)
+            out.push(at3.z)
+            out.push(colour.x + (1.0 - colour.x) * fade * fade * 0.8)
+            out.push(colour.y + (1.0 - colour.y) * fade * fade * 0.8)
+            out.push(colour.z + (1.0 - colour.z) * fade * fade * 0.8)
+            out.push(fade)
+        }
+        let n = s.coils[p.coil].digits.len()
+        let cell: u64 = if n > 0 {
+            (p.at * n.to_u32().to_f32()).to_u64() % n
+        } else {
+            (p.at * 48.0).to_u64()
+        }
+        if cell != p.cell {
+            p.cell = cell
+            let digit: u32 = if n > 0 {
+                s.coils[p.coil].digits[cell]
+            } else {
+                vortex.cell(vortex.strip_a(p.at, p.coil.to_u32() * 2), p.coil.to_u32() * 2)
+            }
+            heard.push(p.coil.to_u32().to_f32())
+            heard.push(digit.to_f32())
+        }
+    }
+    Page.floats(POINTS, out)
+    if heard.len() > 0 { Page.floats(DIGITS, heard) }
+    std.hot.box_put<Stage>(h, move s)
+}
+
+/// Fire a fast pulse down the strip or orbit that carries `coil`, starting at `at`.
+@export("vx_launch")
+pub fn launch(h: u64, coil: u32, at: f32) {
+    let .Some(s) = std.hot.try_box_take<Stage>(h) else { return }
+    if coil.to_u64() < s.coils.len() {
+        if s.field.pulses.len() > 80 { let _gone = s.field.pulses.pop() ?? vortex.Pulse { coil: 0, at: 0.0, speed: 0.0, cell: 0 } }
+        s.field.pulses.push(vortex.Pulse { coil: coil.to_u64(), at: at - std.f32.floor(at), speed: 0.2, cell: 9999 })
+    }
+    std.hot.box_put<Stage>(h, move s)
+}
+
+@export("vx_orbits")
+pub fn orbit_data(m: u32, rule: u32) needs { Page } {
+    Page.floats(ORBITS, vortex.encode(m, rule))
+}
+
+@export("vx_root")
+pub fn root(n: u64) -> u32 { vortex.digital_root(n) }
+
+@export("vx_polarity")
+pub fn polarity(clock: f32) -> f32 { vortex.polarity(clock) }

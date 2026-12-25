@@ -1,0 +1,123 @@
+/// Digital roots, modular rules and orbit decomposition.
+/// Residues are written 1..m, with m standing for zero (so base 10 gives m = 9).
+namespace vortex
+
+pub const FIB: u32 = 0
+
+pub fn reduce(n: u64, m: u32) -> u32 {
+    let big = m.to_u64()
+    if n % big == 0 { m } else { (n % big).to_u32() }
+}
+
+/// Sum the decimal digits until one is left.
+pub fn digital_root(n: u64) -> u32 {
+    loop (v: u64 = n) {
+        if v < 10 { break v.to_u32() }
+        let sum: u64 = 0
+        let rest = v
+        for i in 0u32..20 {
+            sum += rest % 10
+            rest /= 10
+        }
+        continue(sum)
+    }
+}
+
+/// One application of `x -> k x (mod m)`.
+pub fn step(x: u32, k: u32, m: u32) -> u32 {
+    reduce(x.to_u64() * k.to_u64(), m)
+}
+
+/// A closed cycle, plus any residues that fall into it without being part of it.
+pub struct Orbit {
+    cycle: Vec<u32>
+    tail: Vec<u32>
+}
+
+/// Orbits of `x -> k x` on 1..m. The orbit holding 1 comes first.
+pub fn multiplier_orbits(m: u32, k: u32) -> Vec<Orbit> {
+    let out: Vec<Orbit> = []
+    let owner: Vec<u32> = Vec.filled(m.to_u64() + 1, 0)
+    for start in 1u32..=m {
+        if owner[start.to_u64()] != 0 { continue }
+        let path: Vec<u32> = []
+        let mark: u32 = out.len().to_u32() + 1
+        let x = start
+        for i in 0u32..=m {
+            if owner[x.to_u64()] != 0 { break }
+            owner[x.to_u64()] = mark
+            path.push(x)
+            x = step(x, k, m)
+        }
+        let found = owner[x.to_u64()]
+        if found == mark {
+            let at: u64 = 0
+            for i in 0u64..path.len() {
+                if path[i] == x { at = i }
+            }
+            let cycle: Vec<u32> = []
+            let tail: Vec<u32> = []
+            for i in 0u64..path.len() {
+                if i < at { tail.push(path[i]) } else { cycle.push(path[i]) }
+            }
+            out.push(Orbit { cycle: move cycle, tail: move tail })
+        } else {
+            let home = (found - 1).to_u64()
+            for v in path {
+                owner[v.to_u64()] = found
+                out[home].tail.push(v)
+            }
+        }
+    }
+    move out
+}
+
+/// Orbits of the pair map `(a, b) -> (b, a + b)`, reported as the sequence of `a`.
+/// The orbit that starts (1, 1) comes first: its length is the Pisano period.
+pub fn fibonacci_orbits(m: u32) -> Vec<Orbit> {
+    let out: Vec<Orbit> = []
+    let n = m.to_u64()
+    let seen: Vec<bool> = Vec.filled(n * n, false)
+    for first in 0u64..n * n {
+        let start = first
+        let a = (start / n).to_u32() + 1
+        let b = (start % n).to_u32() + 1
+        if seen[start] { continue }
+        let cycle: Vec<u32> = []
+        for i in 0u64..n * n {
+            let at = (a - 1).to_u64() * n + (b - 1).to_u64()
+            if seen[at] { break }
+            seen[at] = true
+            cycle.push(a)
+            let next = reduce(a.to_u64() + b.to_u64(), m)
+            a = b
+            b = next
+        }
+        out.push(Orbit { cycle: move cycle, tail: [] })
+    }
+    move out
+}
+
+/// `rule` is a multiplier, or FIB.
+pub fn orbits(m: u32, rule: u32) -> Vec<Orbit> {
+    if rule == FIB { fibonacci_orbits(m) } else { multiplier_orbits(m, rule) }
+}
+
+/// Flat form for the page:
+/// [m, rule, next(1..m) or zeros, orbit count, {cycle len, tail len, cycle.., tail..}..]
+pub fn encode(m: u32, rule: u32) -> Vec<f32> {
+    let list = orbits(m, rule)
+    let out: Vec<f32> = [m.to_f32(), rule.to_f32()]
+    for x in 1u32..=m {
+        let next: u32 = if rule == FIB { 0 } else { step(x, rule, m) }
+        out.push(next.to_f32())
+    }
+    out.push(list.len().to_u32().to_f32())
+    for o in list {
+        out.push(o.cycle.len().to_u32().to_f32())
+        out.push(o.tail.len().to_u32().to_f32())
+        for v in o.cycle { out.push(v.to_f32()) }
+        for v in o.tail { out.push(v.to_f32()) }
+    }
+    move out
+}

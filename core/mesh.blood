@@ -1,0 +1,79 @@
+/// Vertex generation. Surface vertex: position, normal, uv (8 floats).
+/// Tube vertex: position, normal, colour, along (10 floats).
+namespace vortex
+
+pub const SURF_U: u32 = 192
+pub const SURF_V: u32 = 96
+pub const SIDES: u32 = 8
+
+pub fn surface_vertices(fold: f32) -> Vec<f32> {
+    let out: Vec<f32> = []
+    for j in 0u32..=SURF_V {
+        let v = j.to_f32() / SURF_V.to_f32()
+        for i in 0u32..=SURF_U {
+            let u = i.to_f32() / SURF_U.to_f32()
+            let p = surface(u, v, fold, 0.0)
+            let n = normal(u, v, fold)
+            out.push(p.x)
+            out.push(p.y)
+            out.push(p.z)
+            out.push(n.x)
+            out.push(n.y)
+            out.push(n.z)
+            out.push(u)
+            out.push(v)
+        }
+    }
+    move out
+}
+
+pub fn grid_indices(cols: u32, rows: u32, base: u32, mut out: Vec<u32>) {
+    for j in 0u32..rows {
+        for i in 0u32..cols {
+            let a = base + j * (cols + 1) + i
+            let c = a + cols + 1
+            out.push(a)
+            out.push(a + 1)
+            out.push(c)
+            out.push(a + 1)
+            out.push(c + 1)
+            out.push(c)
+        }
+    }
+}
+
+/// Sweep a ring along a polyline.
+pub fn tube(path: Vec<V3>, radius: f32, colour: V3, mut verts: Vec<f32>, mut idx: Vec<u32>) {
+    let n = path.len()
+    if n < 2 { return }
+    let base = (verts.len() / 10).to_u32()
+    let side = V3 { x: 0.0, y: 0.0, z: 0.0 }
+    for i in 0u64..n {
+        let before = if i == 0 { i } else { i - 1 }
+        let after = if i + 1 == n { i } else { i + 1 }
+        let t = path[after].sub(path[before]).norm()
+        // Carry the frame forward so the tube never twists sharply.
+        let s = side.sub(t.scale(side.dot(t)))
+        if s.len() < 0.001 {
+            s = t.cross(V3 { x: 0.3, y: 1.0, z: 0.2 })
+        }
+        side = s.norm()
+        let up = t.cross(side)
+        for k in 0u32..=SIDES {
+            let a = k.to_f32() / SIDES.to_f32() * TAU
+            let d = side.scale(std.f32.cos(a)).add(up.scale(std.f32.sin(a)))
+            let p = path[i].add(d.scale(radius))
+            verts.push(p.x)
+            verts.push(p.y)
+            verts.push(p.z)
+            verts.push(d.x)
+            verts.push(d.y)
+            verts.push(d.z)
+            verts.push(colour.x)
+            verts.push(colour.y)
+            verts.push(colour.z)
+            verts.push(i.to_u32().to_f32() / (n - 1).to_u32().to_f32())
+        }
+    }
+    grid_indices(SIDES, (n - 1).to_u32(), base, mut idx)
+}

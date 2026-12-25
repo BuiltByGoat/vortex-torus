@@ -1,0 +1,50 @@
+/// The digit skin: a diamond lattice of strips wrapped on the torus.
+/// Cell (a, b): b picks the strip, a the place along it. Strips cycle
+/// doubling, 3-6-9, halving, 3-6-9.
+namespace vortex
+
+pub const CELLS_A: u32 = 24
+pub const CELLS_B: u32 = 12
+
+pub fn doubling(i: u32) -> u32 {
+    match i % 6 {
+        0 => 1
+        1 => 2
+        2 => 4
+        3 => 8
+        4 => 7
+        _ => 5
+    }
+}
+
+pub fn halving(i: u32) -> u32 {
+    doubling((6 - i % 6) % 6)
+}
+
+pub fn gap(i: u32) -> u32 {
+    match i % 3 {
+        0 => 3
+        1 => 9
+        _ => 6
+    }
+}
+
+/// The digit in a cell. Periodic in a with 24 and in b with 12.
+pub fn cell(a: u32, b: u32) -> u32 {
+    let strip = b % 4
+    let turn = (b % 12) / 4
+    match strip {
+        0 => doubling(a + 2 * turn)
+        1 => gap(a + turn)
+        2 => halving(a + 2 * turn)
+        _ => gap(a + turn + 2)
+    }
+}
+
+pub fn table() -> Vec<f32> {
+    let out: Vec<f32> = []
+    for b in 0u32..CELLS_B {
+        for a in 0u32..CELLS_A { out.push(cell(a, b).to_f32()) }
+    }
+    move out
+}
