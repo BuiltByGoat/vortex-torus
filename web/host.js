@@ -533,6 +533,7 @@ const CAPTIONS = [
 const dots = CAPTIONS.map((_, i) => {
   const b = document.createElement("button");
   b.setAttribute("aria-label", "Step " + (i + 1));
+  b.title = "Jump to a step";
   b.onclick = () => go(i);
   $("dots").append(b);
   return b;
@@ -571,17 +572,24 @@ function go(i) {
   $("cap").innerHTML = CAPTIONS[S.step];
   $("prev").disabled = S.step === 0;
   $("next").textContent = S.step === 4 ? "Open Lab ›" : "Next ›";
+  $("next").title = S.step === 4 ? "Open the free-play Lab" : "Previous or next step (arrow keys also work)";
   for (const el of $("extra").children) el.hidden = Number(el.dataset.step) !== S.step;
   $("navsep").hidden = S.step === 1;
   S.moved = S.clock;
   readout();
 }
+const CHIP_TIPS = {
+  mods: "How many numbers sit on the ring (5 to 36)",
+  rules: "The jump rule: multiply by 2, 3, 5, or 7, or add the last two (Fibonacci)",
+  views: "Flat ring, half-folded, closed torus, glowing trails",
+};
 function chips(host, items, get, set) {
   const all = items.map(([value, text]) => {
     const b = document.createElement("button");
     b.textContent = text;
     b.dataset.value = value;
     b.onclick = () => set(value);
+    b.title = CHIP_TIPS[host];
     $(host).append(b);
     return [value, b];
   });
@@ -671,6 +679,7 @@ $("launch").onclick = () => launch((S.launches * 0.137 + 0.5) % 1, (S.launches *
 $("mod").oninput = (e) => { S.mod = Number(e.target.value); labChanged(); };
 $("labfold").oninput = (e) => { S.labfold = e.target.value / 100; };
 addEventListener("keydown", (e) => {
+  if (!$("help").hidden) return;
   if (S.tab !== "walk" || e.target.tagName === "INPUT") return;
   if (e.key === "ArrowRight") go(S.step + 1);
   if (e.key === "ArrowLeft") go(S.step - 1);
@@ -701,3 +710,60 @@ async function boot() {
   window.__vortex = { state: S, ready: true, orbit: () => orbit, audio: () => ac?.state ?? "none" };
 }
 boot().catch((e) => { console.error(e); fail("Could not start: " + e.message); });
+
+// ---- "How it works" explainer sheet (pure DOM; no Blood/WASM calls) ----
+const help = $("help"), helpBtn = $("help-btn"), helpBack = $("help-back");
+const HELP_SHOW = [0, 1, 4]; // sheet step -> walkthrough step (0-based)
+let helpStep = 0;
+function showHelpStep(i) {
+  helpStep = clamp(i, 0, 2);
+  help.querySelectorAll("[data-p]").forEach((p) => (p.hidden = Number(p.dataset.p) !== helpStep));
+  help.querySelectorAll("[data-t]").forEach((b) => {
+    const on = Number(b.dataset.t) === helpStep;
+    b.setAttribute("aria-selected", on);
+    b.tabIndex = on ? 0 : -1;
+  });
+  help.querySelectorAll(".h-dots i").forEach((d, j) => d.classList.toggle("on", j === helpStep));
+  help.querySelector(".h-prev").disabled = helpStep === 0;
+  help.querySelector(".h-next").textContent = helpStep === 2 ? "Done" : "Next ›";
+  help.querySelector(".h-body").scrollTop = 0;
+}
+function openHelp() {
+  help.hidden = false; helpBack.hidden = false;
+  helpBtn.setAttribute("aria-expanded", "true");
+  showHelpStep(0);
+  help.querySelector('[data-t="0"]').focus();
+}
+function closeHelp() {
+  if (help.hidden) return;
+  help.hidden = true; helpBack.hidden = true;
+  helpBtn.setAttribute("aria-expanded", "false");
+  helpBtn.focus();
+}
+helpBtn.onclick = () => (help.hidden ? openHelp() : closeHelp());
+helpBack.onclick = closeHelp;
+help.querySelector(".h-close").onclick = closeHelp;
+help.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => showHelpStep(Number(b.dataset.t))));
+help.querySelector(".h-prev").onclick = () => showHelpStep(helpStep - 1);
+help.querySelector(".h-next").onclick = () => (helpStep === 2 ? closeHelp() : showHelpStep(helpStep + 1));
+help.querySelector(".h-show").onclick = () => {
+  const target = HELP_SHOW[helpStep];
+  $("tab-walk").click();
+  while (S.step < target) $("next").click();
+  while (S.step > target) $("prev").click();
+  closeHelp();
+};
+addEventListener("keydown", (e) => {
+  if (help.hidden) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeHelp(); return; }
+  if (e.key === "Tab") {
+    const items = [...help.querySelectorAll("button")].filter((b) => !b.disabled && b.tabIndex >= 0 && b.getClientRects().length);
+    const first = items[0], last = items[items.length - 1];
+    if (!help.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+}, true);
+const placeHelp = () => document.documentElement.style.setProperty("--stage-bottom", stage.getBoundingClientRect().bottom + "px");
+placeHelp();
+new ResizeObserver(placeHelp).observe(stage);
