@@ -60,47 +60,152 @@ input[type=range]{accent-color:var(--cyan);width:170px;min-width:60px}
   #extra{order:-1;width:100%;justify-content:center}
   #panel{width:150px;max-height:42%}
 }
+
+:root{--glass:rgba(8,12,28,.88);--glass-strong:rgba(8,12,28,.92);--edge:#6f80bd}
+#orient{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;pointer-events:none;max-width:calc(100% - 64px);padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-size:12.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#orient b{color:var(--cyan);font-weight:700}
+#orient .o-short{display:none}
+#help-btn{position:absolute;right:8px;bottom:6px;z-index:5;width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:var(--gold);background:var(--glass);border:1px solid var(--edge)}
+#help-btn::before{content:"";position:absolute;inset:-7px}
+#help-btn[aria-expanded=true]{background:#3b2a05;border-color:var(--gold);color:#ffe9a3}
+#help-back{position:fixed;inset:0;z-index:6;background:rgba(4,5,13,.35)}
+#help{position:fixed;z-index:7;right:8px;bottom:calc(100dvh - var(--stage-bottom,800px) + 46px);width:470px;max-width:calc(100% - 16px);background:var(--glass-strong);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--edge);border-radius:12px;color:var(--ink);font-size:13.5px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.55);display:flex;flex-direction:column;overflow:visible}
+#help .h-top{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--line)}
+#help .h-title{font-weight:700;letter-spacing:.04em;margin-right:auto;font-size:13px;white-space:nowrap}
+#help .h-tabs{display:flex;gap:4px;flex:none}
+#help .h-tabs button{position:relative;min-height:30px;padding:3px 9px;font-size:12.5px;border-radius:999px}
+#help .h-tabs button[aria-selected=true]{background:#3b2a05;border-color:var(--gold);color:#ffe9a3}
+#help .h-close{position:relative;flex:none;width:32px;min-height:30px;padding:0;border-radius:8px;font-size:16px}
+#help .h-body{padding:10px 12px 8px}
+#help h3{font-size:14px;margin-bottom:4px;color:var(--gold)}
+#help p{margin:0 0 6px}
+#help .ex{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+#help .ex span{font-variant-numeric:tabular-nums;background:#111833;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+#help .ex b,#help .chain b,#help p b{color:var(--gold)}
+#help ol.chain{list-style:none;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:2px 12px;margin:4px 0 6px;font-variant-numeric:tabular-nums}
+#help .muted{color:var(--dim)}
+#help ul.legend{list-style:none;display:grid;gap:3px;margin:2px 0 6px}
+#help ul.legend li{display:flex;gap:8px;align-items:baseline}
+#help .sw{flex:none;width:18px;height:4px;border-radius:2px;display:inline-block;transform:translateY(-3px)}
+#help .dot{flex:none;width:10px;height:10px;border-radius:50%;display:inline-block;border:2px solid;transform:translateY(1px)}
+#help .h-foot{display:flex;align-items:center;gap:6px;padding:6px 8px;border-top:1px solid var(--line)}
+#help .h-foot button{position:relative;min-height:30px;font-size:12.5px}
+#help .h-dots{display:flex;gap:6px;margin-right:auto}
+#help .h-dots i{width:8px;height:8px;border-radius:50%;background:#2d3a69;display:block}
+#help .h-dots i.on{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+#help button:focus-visible,#help-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (pointer:coarse),(max-height:420px){
+  #help .h-tabs button::before,#help .h-foot button::before,#help .h-close::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100%,44px);height:max(100%,44px)}
+}
+@media (max-width:760px){
+  #orient{font-size:11.5px;bottom:6px;padding:3px 10px;max-width:calc(100% - 60px)}
+  #orient .o-long{display:none}
+  #orient .o-short{display:inline}
+  #help{font-size:12.5px}
+}
+@media (max-height:420px){
+  #help{left:6px;right:6px;top:6px;bottom:6px;width:auto;max-width:none;font-size:12px;line-height:1.3}
+  #help .h-body{flex:1;min-height:0;overflow:auto;padding:6px 10px 4px}
+  #help .h-top{padding:4px 4px 4px 10px}
+  #help .h-foot{padding:4px 6px}
+  #help h3{font-size:13px;margin-bottom:2px}
+  #help p{margin:0 0 4px}
+  #help ul.legend{grid-template-columns:1fr 1fr;gap:2px 14px;font-size:11.5px}
+  #help .h-tabs button,#help .h-foot button,#help .h-close{min-height:28px}
+}
+@media (max-width:480px) and (min-height:421px){
+  #help{left:6px;right:6px;width:auto;max-width:none}
+  #help .h-top{gap:4px;padding-left:10px}
+  #help .h-tabs button{padding:3px 6px;font-size:12px}
+}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
   <h1><b>VORTEX</b> TORUS<span> · 3 6 9</span></h1>
-  <button id="tab-walk" aria-pressed="true">Walkthrough</button>
-  <button id="tab-lab" aria-pressed="false">Lab</button>
-  <button id="sound" aria-pressed="false">♪ Sound off</button>
+  <button id="tab-walk" aria-pressed="true" title="Guided tour in 5 steps">Walkthrough</button>
+  <button id="tab-lab" aria-pressed="false" title="Try other ring sizes, jump rules, and views">Lab</button>
+  <button id="sound" aria-pressed="false" title="Turn sound on or off">♪ Sound off</button>
 </header>
 <main id="stage">
   <canvas id="gl"></canvas>
-  <canvas id="over" tabindex="0" aria-label="Vortex diagram. Drag to orbit, scroll to zoom."></canvas>
+  <canvas id="over" tabindex="0" aria-label="Vortex diagram. Drag to turn, scroll or pinch to zoom, tap a number to start there, tap the skin to fire a pulse." title="Drag to turn, scroll or pinch to zoom, tap a number to start there, tap the skin to fire a pulse"></canvas>
   <div id="read" aria-live="polite"></div>
   <div id="panel" hidden></div>
   <div id="fail" hidden></div>
+  <div id="orient"><span class="o-long"><b>Vortex math:</b> double a number, add its digits down to 1–9, and watch 1 → 2 → 4 → 8 → 7 → 5 loop on a sheet that folds into a torus.</span><span class="o-short"><b>Vortex math:</b> doubling loops 1·2·4·8·7·5 on a torus.</span></div>
+  <button id="help-btn" type="button" aria-label="How it works" aria-expanded="false" aria-controls="help">?</button>
 </main>
 <footer>
   <div id="walk">
     <div id="cap"></div>
     <div class="row" id="nav">
-      <button id="prev">‹ Prev</button>
+      <button id="prev" title="Previous or next step (arrow keys also work)">‹ Prev</button>
       <div id="dots"></div>
-      <button id="next" class="primary">Next ›</button>
+      <button id="next" class="primary" title="Previous or next step (arrow keys also work)">Next ›</button>
       <span class="sep" id="navsep"></span>
       <span id="extra">
-        <button id="double" data-step="0">×2 Double</button>
-        <button id="polar" data-step="2" aria-pressed="true">3↔6 polarity</button>
-        <button id="play" data-step="3">▶ Fold</button>
-        <input id="fold" data-step="3" type="range" min="0" max="100" value="0" aria-label="Fold">
-        <button id="launch" data-step="4">✦ Launch pulse</button>
+        <button id="double" data-step="0" title="Double once">×2 Double</button>
+        <button id="polar" data-step="2" aria-pressed="true" title="Show or hide the bead swinging between 3 and 6">3↔6 polarity</button>
+        <button id="play" data-step="3" title="Play, pause, or replay the fold from flat sheet to torus">▶ Fold</button>
+        <input id="fold" data-step="3" type="range" min="0" max="100" value="0" aria-label="Set how far the sheet has folded" title="Set how far the sheet has folded">
+        <button id="launch" data-step="4" title="Send a light down a strip">✦ Launch pulse</button>
       </span>
     </div>
   </div>
   <div id="lab" hidden>
-    <div class="row"><span class="tag">Mod</span><span id="mods" class="row" style="width:auto"></span><input id="mod" type="range" min="5" max="36" value="9" aria-label="Modulus"></div>
+    <div class="row"><span class="tag" title="How many numbers sit on the ring (5 to 36)">Mod</span><span id="mods" class="row" style="width:auto"></span><input id="mod" type="range" min="5" max="36" value="9" aria-label="How many numbers sit on the ring (5 to 36)" title="How many numbers sit on the ring (5 to 36)"></div>
     <div class="row"><span class="tag">Rule</span><span id="rules" class="row" style="width:auto"></span></div>
-    <div class="row"><span class="tag">View</span><span id="views" class="row" style="width:auto"></span><input id="labfold" type="range" min="0" max="100" value="50" aria-label="Fold" hidden></div>
+    <div class="row"><span class="tag">View</span><span id="views" class="row" style="width:auto"></span><input id="labfold" type="range" min="0" max="100" value="50" aria-label="Set how far the sheet has folded" title="Set how far the sheet has folded" hidden></div>
   </div>
 </footer>
 </div>
+<div id="help-back" hidden></div>
+<section id="help" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+  <div class="h-top">
+    <span class="h-title" id="help-title">How it works</span>
+    <div class="h-tabs" role="tablist" aria-label="How it works steps">
+      <button role="tab" id="help-tab-0" data-t="0" aria-controls="help-panel-0">1 · Roots</button>
+      <button role="tab" id="help-tab-1" data-t="1" aria-controls="help-panel-1">2 · Doubling</button>
+      <button role="tab" id="help-tab-2" data-t="2" aria-controls="help-panel-2">3 · Seeing</button>
+    </div>
+    <button class="h-close" aria-label="Close">×</button>
+  </div>
+  <div class="h-body">
+    <div data-p="0" id="help-panel-0" role="tabpanel" aria-labelledby="help-tab-0">
+      <h3>Digital roots</h3>
+      <p>A digital root is the single digit you get by adding a number's digits until only one is left.</p>
+      <div class="ex"><span>16 → 1 + 6 = <b>7</b></span><span>32 → 3 + 2 = <b>5</b></span></div>
+      <p class="muted">The readout at the top of step 1 shows this sum after every doubling.</p>
+    </div>
+    <div data-p="1" id="help-panel-1" role="tabpanel" aria-labelledby="help-tab-1" hidden>
+      <h3>The doubling loop</h3>
+      <p>Start at 1 and keep doubling. When a result has two digits, swap in its digital root.</p>
+      <ol class="chain"><li>1 × 2 = <b>2</b></li><li>2 × 2 = <b>4</b></li><li>4 × 2 = <b>8</b></li><li>8 × 2 = 16 → <b>7</b></li><li>7 × 2 = 14 → <b>5</b></li><li>5 × 2 = 10 → <b>1</b></li></ol>
+      <p>So it goes <b>1 → 2 → 4 → 8 → 7 → 5 → 1</b> and repeats forever, because 5 doubled lands back on 1.</p>
+      <p class="muted">3, 6 and 9 stay apart: 3 → 6 → 3, and 9 → 9. Doubling a multiple of 3 gives another multiple of 3.</p>
+    </div>
+    <div data-p="2" id="help-panel-2" role="tabpanel" aria-labelledby="help-tab-2" hidden>
+      <h3>What you're seeing</h3>
+      <ul class="legend">
+        <li><span class="dot" style="border-color:#29e0ff"></span><span><b>Cyan dots</b>: 1, 2, 4, 5, 7, 8, the doubling loop.</span></li>
+        <li><span class="sw" style="background:#29e0ff"></span><span><b>Cyan lines and strips</b>: doubling forward.</span></li>
+        <li><span class="sw" style="background:#ffa824"></span><span><b>Amber lines and strips</b>: the same loop; on the torus, halving backward.</span></li>
+        <li><span class="dot" style="border-color:#ff3db8"></span><span><b>Pink 3 and 6, gold 9</b>: the separate 3·6·9 set.</span></li>
+        <li><span class="sw" style="background:#ffd64d;width:4px;height:16px;transform:none"></span><span><b>Gold upright line</b>: the 3·6·9 axis, 6 on top, 9 middle, 3 below.</span></li>
+        <li><span class="dot" style="border-color:#ffd64d;background:#ffd64d"></span><span><b>Glowing bead</b>: swings between 3 and 6 past 9.</span></li>
+      </ul>
+      <p class="muted"><b>Controls:</b> <b>Fold</b> rolls the flat sheet into a tube, then a torus. <b>×2 Double</b> doubles once. <b>3↔6 polarity</b> shows the bead. <b>Launch pulse</b> or tap the skin to send a light down a strip. Drag to turn; scroll or pinch to zoom. <b>Lab</b>: ring size (Mod), jump rule, view.</p>
+    </div>
+  </div>
+  <div class="h-foot">
+    <button class="h-prev">‹ Back</button>
+    <span class="h-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <button class="h-show">Show on screen</button>
+    <button class="h-next primary">Next ›</button>
+  </div>
+</section>
 <script type="module">
 /*SCRIPT*/
 </script>
